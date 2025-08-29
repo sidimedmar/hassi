@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Download, TrendingUp, TrendingDown, Landmark, Loader } from 'lucide-react';
+import { Plus, Download, TrendingUp, TrendingDown, Scale, Loader } from 'lucide-react';
 import { Transaction, Member } from '../types';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -106,7 +106,7 @@ const CaisseSection: React.FC<CaisseSectionProps> = ({
               </p>
             </div>
             <div className={`${solde >= 0 ? 'bg-blue-500' : 'bg-orange-500'} p-3 rounded-lg text-white`}>
-              <Landmark className="w-6 h-6" />
+              <Scale className="w-6 h-6" />
             </div>
           </div>
         </div>
@@ -265,7 +265,7 @@ const CaisseSection: React.FC<CaisseSectionProps> = ({
               ) : transactions.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-8 text-gray-500">
-                    Aucune transaction. Connectez Supabase et ajoutez des données.
+                    Aucune transaction. Ajoutez une transaction pour commencer.
                   </td>
                 </tr>
               ) : (

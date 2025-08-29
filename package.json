@@ -12,6 +12,7 @@
   "dependencies": {
     "@faker-js/faker": "^10.0.0",
     "@supabase/supabase-js": "^2.56.0",
+    "arabic-shaper-ts": "^1.0.1",
     "axios": "^1.9.0",
     "date-fns": "^4.1.0",
     "file-saver": "^2.0.5",

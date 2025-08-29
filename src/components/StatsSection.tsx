@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, TrendingDown, Users, PiggyBank } from 'lucide-react';
+import { TrendingUp, TrendingDown, Users, DatabaseZap } from 'lucide-react';
 import { Member } from '../types';
 
 interface StatsSectionProps {
@@ -44,7 +44,7 @@ const StatsSection: React.FC<StatsSectionProps> = ({ members }) => {
     {
       title: 'Montant Total',
       value: `${totalAmount.toLocaleString()} MRU`,
-      icon: PiggyBank,
+      icon: DatabaseZap,
       color: 'bg-purple-500',
       bgColor: 'bg-purple-50',
       textColor: 'text-purple-700'

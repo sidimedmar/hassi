@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Download, FileText, BarChart3, Users, UserCheck, UserX } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { shape as shapeArabic } from 'arabic-shaper-ts';
 import { Member } from '../types';
 import toast from 'react-hot-toast';
 import { amiriFont } from '../lib/AmiriFont';
@@ -26,13 +27,14 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
 
   const generatePDF = async () => {
     setIsGenerating(true);
+    toast.loading('Génération du PDF en cours...');
+    
     try {
       const pdf = new jsPDF('p', 'mm', 'a4');
       
       pdf.addFileToVFS("Amiri-Regular.ttf", amiriFont);
       pdf.addFont("Amiri-Regular.ttf", "Amiri", "normal");
       
-      const pageHeight = pdf.internal.pageSize.getHeight();
       const pageWidth = pdf.internal.pageSize.getWidth();
       let yPosition = 20;
 
@@ -46,14 +48,16 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         pdf.setFont('Amiri', 'normal');
         pdf.setR2L(true);
 
+        const shapeText = (text: string) => shapeArabic(text);
+
         pdf.setFontSize(18);
-        pdf.text('تنسيقية حاسي البكاي', pageWidth - 20, yPosition, { align: 'right' });
+        pdf.text(shapeText('تنسيقية حاسي البكاي'), pageWidth - 20, yPosition, { align: 'right' });
         yPosition += 10;
         pdf.setFontSize(14);
-        pdf.text(`تقرير الاشتراكات لسنة ${year}`, pageWidth - 20, yPosition, { align: 'right' });
+        pdf.text(shapeText(`تقرير الاشتراكات لسنة ${year}`), pageWidth - 20, yPosition, { align: 'right' });
         yPosition += 7;
         pdf.setFontSize(10);
-        pdf.text(`تاريخ الإنشاء: ${new Date().toLocaleDateString('ar-EG')}`, pageWidth - 20, yPosition, { align: 'right' });
+        pdf.text(shapeText(`تاريخ الإنشاء: ${new Date().toLocaleDateString('fr-CA')}`), pageWidth - 20, yPosition, { align: 'right' });
         yPosition += 15;
 
         if (includeStats) {
@@ -63,28 +67,31 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             const totalAmount = filteredMembers.reduce((sum, m) => sum + (m.totalAmount || 0), 0);
 
             pdf.setFontSize(12);
-            pdf.text('الإحصائيات العامة', pageWidth - 20, yPosition, { align: 'right' });
+            pdf.text(shapeText('الإحصائيات العامة'), pageWidth - 20, yPosition, { align: 'right' });
             yPosition += 8;
             pdf.setFontSize(10);
-            pdf.text(`إجمالي الأعضاء: ${totalMembers}`, pageWidth - 25, yPosition, { align: 'right' });
+            pdf.text(shapeText(`إجمالي الأعضاء: ${totalMembers}`), pageWidth - 25, yPosition, { align: 'right' });
             yPosition += 6;
-            pdf.text(`الأعضاء المساهمون: ${membersWithCotisations} (${cotisantPercentage.toFixed(1)}%)`, pageWidth - 25, yPosition, { align: 'right' });
+            pdf.text(shapeText(`الأعضاء المساهمون: ${membersWithCotisations} (${cotisantPercentage.toFixed(1)}%)`), pageWidth - 25, yPosition, { align: 'right' });
             yPosition += 6;
-            pdf.text(`الأعضاء غير المساهمين: ${totalMembers - membersWithCotisations} (${(100 - cotisantPercentage).toFixed(1)}%)`, pageWidth - 25, yPosition, { align: 'right' });
+            pdf.text(shapeText(`الأعضاء غير المساهمين: ${totalMembers - membersWithCotisations} (${(100 - cotisantPercentage).toFixed(1)}%)`), pageWidth - 25, yPosition, { align: 'right' });
             yPosition += 6;
-            pdf.text(`المبلغ الإجمالي المجمع: ${totalAmount.toLocaleString()} أوقية`, pageWidth - 25, yPosition, { align: 'right' });
+            pdf.text(shapeText(`المبلغ الإجمالي المجمع: ${totalAmount.toLocaleString('ar-EG')} أوقية`), pageWidth - 25, yPosition, { align: 'right' });
             yPosition += 15;
         }
 
+        const head = [['المبلغ (أوقية)', 'إجمالي الشهور', 'الدور', 'الاسم']].map(row => row.map(shapeText));
+        const body = filteredMembers.map(m => [
+            (m.totalAmount || 0).toLocaleString('ar-EG'),
+            (m.total || 0).toLocaleString('ar-EG'),
+            shapeText(m.role),
+            shapeText(m.nom)
+        ]);
+
         autoTable(pdf, {
           startY: yPosition,
-          head: [['المبلغ (أوقية)', 'إجمالي الشهور', 'الدور', 'الاسم']],
-          body: filteredMembers.map(m => [
-            (m.totalAmount || 0).toLocaleString(),
-            m.total || 0,
-            m.role,
-            m.nom
-          ]),
+          head: head,
+          body: body,
           theme: 'grid',
           headStyles: { font: 'Amiri', halign: 'right', fillColor: [230, 230, 230], textColor: 0 },
           bodyStyles: { font: 'Amiri', halign: 'right' },
@@ -104,8 +111,16 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         yPosition += 10;
         
         if (includeStats) {
-            // Stats logic here
-            yPosition += 10;
+            const totalMembers = filteredMembers.length;
+            const membersWithCotisations = filteredMembers.filter(m => m.total > 0).length;
+            const cotisantPercentage = totalMembers > 0 ? (membersWithCotisations / totalMembers) * 100 : 0;
+            const totalAmount = filteredMembers.reduce((sum, m) => sum + (m.totalAmount || 0), 0);
+            pdf.setFontSize(10);
+            pdf.text(`Total Membres: ${totalMembers}`, 20, yPosition);
+            pdf.text(`Cotisants: ${membersWithCotisations} (${cotisantPercentage.toFixed(1)}%)`, 20, yPosition + 5);
+            pdf.text(`Non-cotisants: ${totalMembers - membersWithCotisations} (${(100 - cotisantPercentage).toFixed(1)}%)`, 20, yPosition + 10);
+            pdf.text(`Montant Total: ${totalAmount.toLocaleString()} MRU`, 20, yPosition + 15);
+            yPosition += 25;
         }
 
         autoTable(pdf, {
@@ -124,14 +139,16 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
       }
 
       const fileName = language === 'fr' 
-        ? `rapport_cotisations_${year}.pdf`
-        : `تقرير_الاشتراكات_${year}.pdf`;
+        ? `rapport_cotisations_${year}_${memberFilter}.pdf`
+        : `تقرير_الاشتراكات_${year}_${memberFilter}.pdf`;
       
       pdf.save(fileName);
+      toast.dismiss();
       toast.success('PDF généré avec succès!');
       
     } catch (error) {
       console.error('Erreur génération PDF:', error);
+      toast.dismiss();
       toast.error('Erreur lors de la génération du PDF');
     }
     
